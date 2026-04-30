@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Note RPG</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f0f;
+    --card: #1a1a1a;
+    --card-hover: #222222;
+    --gold: #d4af37;
+    --gold-dim: #a08828;
+    --gold-glow: rgba(212,175,55,0.15);
+    --text: #e8e0d0;
+    --text-muted: #8a7f6e;
+    --border: #2a2a2a;
+    --sidebar-w: 220px;
+    --red: #c0392b;
+    --green: #27ae60;
+  }
+
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Crimson Text', Georgia, serif; }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 3px; }
+
+  /* ─── LAYOUT ─── */
+  #app { display: flex; height: 100vh; overflow: hidden; }
+
+  /* ─── SIDEBAR ─── */
+  #sidebar {
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    background: #111111;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    z-index: 100;
+  }
+
+  .sidebar-logo {
+    padding: 28px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-logo h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 2px;
+    line-height: 1.2;
+  }
+  .sidebar-logo span {
+    font-family: 'Crimson Text', serif;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    display: block;
+    margin-top: 2px;
+  }
+
+  .sidebar-nav { flex: 1; padding: 16px 0; }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-left: 3px solid transparent;
+    color: var(--text-muted);
+    font-family: 'Cinzel', serif;
+    font-size: 0.78rem;
+    letter-spacing: 1px;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--gold-glow); color: var(--text); }
+  .nav-item.active {
+    border-left-color: var(--gold);
+    background: var(--gold-glow);
+    color: var(--gold);
+  }
+  .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+  .sidebar-footer {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  /* ─── MAIN ─── */
+  #main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .topbar {
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #111111;
+    flex-shrink: 0;
+  }
+  .topbar-title {
+    font-family: 'Cinzel', serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+    letter-spacing: 2px;
+  }
+  .topbar-sub { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
+    border: 1px solid var(--gold);
+    background: transparent;
+    color: var(--gold);
+    font-family: 'Cinzel', serif;
+    font-size: 0.72rem;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 2px;
+  }
+  .btn:hover { background: var(--gold); color: #0f0f0f; }
+  .btn-danger { border-color: var(--red); color: var(--red); }
+  .btn-danger:hover { background: var(--red); color: #fff; }
+  .btn-sm { padding: 5px 12px; font-size: 0.65rem; }
+  .btn svg { width: 14px; height: 14px; }
+
+  /* ─── CONTENT AREA ─── */
+  #content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 32px;
+  }
+
+  /* ─── SEARCH / FILTER BAR ─── */
+  .filter-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    align-items: center;
+  }
+  .search-input {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 14px;
+    font-family: 'Crimson Text', serif;
+    font-size: 0.95rem;
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--gold-dim); }
+  .search-input::placeholder { color: var(--text-muted); }
+
+  /* ─── GRID ─── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 20px;
+  }
+  .grid-lg { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+
+  /* ─── CARD ─── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    transition: all 0.25s;
+    cursor: pointer;
+    position: relative;
+  }
+  .card:hover { border-color: var(--gold-dim); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+
+  .card-img {
+    width: 100%;
+    height: 160px;
+    object-fit: cover;
+    display: block;
+    background: #1f1f1f;
+  }
+  .card-img-placeholder {
+    width: 100%;
+    height: 160px;
+    background: linear-gradient(135deg, #1a1a1a 0%, #222 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card-img-placeholder svg { width: 48px; height: 48px; color: var(--border); }
+
+  .card-body { padding: 16px; }
+  .card-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.9rem;
+    color: var(--text);
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+  .card-meta { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px; }
+  .card-desc {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card-actions {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .card:hover .card-actions { opacity: 1; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 2px;
+    font-size: 0.68rem;
+    font-family: 'Cinzel', serif;
+    letter-spacing: 0.5px;
+    border: 1px solid;
+    margin-bottom: 8px;
+  }
+  .badge-gold { border-color: var(--gold); color: var(--gold); }
+  .badge-green { border-color: var(--green); color: var(--green); }
+  .badge-red { border-color: var(--red); color: var(--red); }
+  .badge-muted { border-color: var(--text-muted); color: var(--text-muted); }
+
+  /* ─── LIST VIEW (Sessões) ─── */
+  .list-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    transition: all 0.2s;
+    cursor: pointer;
+    position: relative;
+  }
+  .list-item:hover { border-color: var(--gold-dim); background: var(--card-hover); }
+
+  .list-number {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--gold-dim);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    color: var(--gold);
+    flex-shrink: 0;
+  }
+  .list-content { flex: 1; }
+  .list-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.9rem;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .list-date { font-size: 0.78rem; color: var(--gold-dim); margin-bottom: 6px; }
+  .list-desc { font-size: 0.88rem; color: var(--text-muted); line-height: 1.5; }
+  .list-actions {
+    position: absolute;
+    right: 16px;
+    top: 16px;
+    display: flex;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .list-item:hover .list-actions { opacity: 1; }
+
+  /* ─── STAT CHIPS ─── */
+  .stats-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .stat-chip {
+    background: #0f0f0f;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 3px 8px;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-family: 'Cinzel', serif;
+  }
+  .stat-chip strong { color: var(--gold); }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; color: var(--border); }
+  .empty-state h3 { font-family: 'Cinzel', serif; font-size: 1rem; color: var(--text-muted); margin-bottom: 8px; letter-spacing: 1px; }
+  .empty-state p { font-size: 0.9rem; }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: #161616;
+    border: 1px solid var(--gold-dim);
+    border-radius: 3px;
+    width: 100%;
+    max-width: 580px;
+    max-height: 90vh;
+    overflow-y: auto;
+    transform: translateY(20px);
+    transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+
+  .modal-header {
+    padding: 22px 24px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-header h2 {
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    color: var(--gold);
+    letter-spacing: 1.5px;
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    transition: color 0.2s;
+    display: flex;
+    align-items: center;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-close svg { width: 20px; height: 20px; }
+
+  .modal-body { padding: 24px; }
+
+  .form-group { margin-bottom: 18px; }
+  .form-label {
+    display: block;
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    color: var(--gold-dim);
+    letter-spacing: 1px;
+    margin-bottom: 7px;
+  }
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    font-family: 'Crimson Text', serif;
+    font-size: 0.95rem;
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--gold-dim); }
+  .form-textarea { resize: vertical; min-height: 100px; line-height: 1.5; }
+  .form-select option { background: #1a1a1a; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* ─── IMAGE UPLOAD ─── */
+  .img-upload-zone {
+    border: 1px dashed var(--border);
+    border-radius: 2px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    position: relative;
+  }
+  .img-upload-zone:hover { border-color: var(--gold-dim); }
+  .img-upload-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+  .img-upload-zone svg { width: 32px; height: 32px; color: var(--text-muted); margin-bottom: 8px; }
+  .img-upload-zone p { font-size: 0.82rem; color: var(--text-muted); }
+  .img-preview {
+    width: 100%;
+    max-height: 180px;
+    object-fit: cover;
+    border-radius: 2px;
+    margin-bottom: 8px;
+    display: none;
+  }
+
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  /* ─── DETAIL VIEW ─── */
+  .detail-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.9);
+    z-index: 900;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    overflow-y: auto;
+  }
+  .detail-overlay.open { opacity: 1; pointer-events: all; }
+
+  .detail-panel {
+    background: #161616;
+    border: 1px solid var(--gold-dim);
+    border-radius: 3px;
+    width: 100%;
+    max-width: 680px;
+    overflow: hidden;
+    transform: translateY(20px);
+    transition: transform 0.2s;
+  }
+  .detail-overlay.open .detail-panel { transform: translateY(0); }
+
+  .detail-img {
+    width: 100%;
+    height: 280px;
+    object-fit: cover;
+    display: block;
+  }
+  .detail-img-placeholder {
+    width: 100%;
+    height: 180px;
+    background: linear-gradient(135deg, #1a1a1a, #222);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .detail-img-placeholder svg { width: 64px; height: 64px; color: var(--border); }
+
+  .detail-body { padding: 28px; }
+  .detail-header { margin-bottom: 20px; }
+  .detail-title {
+    font-family: 'Cinzel', serif;
+    font-size: 1.4rem;
+    color: var(--gold);
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+  .detail-subtitle { font-size: 0.9rem; color: var(--text-muted); }
+  .detail-section { margin-top: 20px; }
+  .detail-section-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.68rem;
+    color: var(--gold-dim);
+    letter-spacing: 1.5px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .detail-text { font-size: 0.95rem; line-height: 1.7; color: var(--text); }
+
+  .detail-actions {
+    padding: 20px 28px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+  }
+
+  /* ─── WORLD SECTION ─── */
+  .world-card { display: flex; flex-direction: column; }
+  .world-card .card-body { flex: 1; }
+  .world-icon {
+    width: 100%;
+    height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    background: linear-gradient(135deg, #1a1a1a, #1f1f1f);
+  }
+
+  /* ─── PDF LINK ─── */
+  .pdf-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--gold-dim);
+    font-size: 0.82rem;
+    text-decoration: none;
+    margin-top: 10px;
+    transition: color 0.2s;
+  }
+  .pdf-link:hover { color: var(--gold); }
+  .pdf-link svg { width: 14px; height: 14px; }
+
+  /* ─── TOOLTIP ─── */
+  [data-tip] { position: relative; }
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #2a2a2a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.72rem;
+    padding: 4px 8px;
+    border-radius: 2px;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 200;
+  }
+
+  /* ─── DIVIDER ─── */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 24px 0;
+  }
+
+  /* ─── ICON BTN ─── */
+  .icon-btn {
+    background: rgba(15,15,15,0.9);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    width: 30px;
+    height: 30px;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    padding: 0;
+  }
+  .icon-btn:hover { border-color: var(--gold-dim); color: var(--gold); }
+  .icon-btn.danger:hover { border-color: var(--red); color: var(--red); }
+  .icon-btn svg { width: 13px; height: 13px; }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 768px) {
+    #sidebar { width: 60px; min-width: 60px; }
+    .sidebar-logo { padding: 16px 10px; text-align: center; }
+    .sidebar-logo h1 { font-size: 0.9rem; }
+    .sidebar-logo span { display: none; }
+    .nav-item span { display: none; }
+    .nav-item { padding: 14px; justify-content: center; }
+    .sidebar-footer { display: none; }
+    #content { padding: 20px 16px; }
+    .topbar { padding: 14px 16px; }
+    .form-row { grid-template-columns: 1fr; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div class="sidebar-logo">
+      <h1>NOTE RPG</h1>
+      <span>GRIMÓRIO DIGITAL</span>
+    </div>
+    <nav class="sidebar-nav" id="nav"></nav>
+    <div class="sidebar-footer">v1.0 · Offline & Privado</div>
+  </aside>
+
+  <!-- MAIN -->
+  <main id="main">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title" id="topbar-title">CAMPANHAS</div>
+        <div class="topbar-sub" id="topbar-sub">Gerencie suas aventuras</div>
+      </div>
+      <button class="btn" id="btn-new" onclick="openModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>NOVO</span>
+      </button>
+    </div>
+
+    <div id="content">
+      <div class="filter-bar">
+        <input class="search-input" id="search-input" type="text" placeholder="Buscar..." oninput="onSearch()">
+      </div>
+      <div id="items-container"></div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL CREATE/EDIT -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOnBg(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">NOVA ENTRADA</h2>
+      <button class="modal-close" onclick="closeModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" onclick="closeModal()">CANCELAR</button>
+      <button class="btn" onclick="saveItem()">SALVAR</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL VIEW -->
+<div class="detail-overlay" id="detail-overlay" onclick="closeDetailOnBg(event)">
+  <div class="detail-panel" id="detail-panel"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  CONSTANTS & CONFIG
+// ═══════════════════════════════════════════════════════════════
+const SECTIONS = {
+  campanhas: {
+    label: 'Campanhas',
+    sub: 'Gerencie suas aventuras',
+    view: 'grid',
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>`,
+    fields: [
+      { key:'name',    label:'Nome da Campanha', type:'text',     required:true },
+      { key:'system',  label:'Sistema de RPG',   type:'text',     placeholder:'D&D 5e, Pathfinder...' },
+      { key:'status',  label:'Status',           type:'select',   options:['Ativa','Em Hiato','Concluída','Arquivada'] },
+      { key:'players', label:'Nº de Jogadores',  type:'number',   placeholder:'4' },
+      { key:'desc',    label:'Descrição',        type:'textarea' },
+      { key:'notes',   label:'Notas do Mestre',  type:'textarea' },
+      { key:'pdfLink', label:'Link do PDF/Drive', type:'url',     placeholder:'https://...' },
+      { key:'image',   label:'Imagem',           type:'image' },
+    ],
+    emptyIcon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>`,
+    emptyMsg: 'Nenhuma campanha encontrada',
+    emptyHint: 'Crie sua primeira aventura épica.',
+  },
+  mundo: {
+    label: 'Mundo',
+    sub: 'Locais, facções e lore',
+    view: 'grid',
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
+    fields: [
+      { key:'name',     label:'Nome',    type:'text',     required:true },
+      { key:'type',     label:'Tipo',    type:'select',   options:['Local','Facção','Lore','Religião','Organização','Artefato','Outro'] },
+      { key:'region',   label:'Região',  type:'text',     placeholder:'Continente, reino...' },
+      { key:'desc',     label:'Descrição', type:'textarea' },
+      { key:'secrets',  label:'Segredos (só mestre)', type:'textarea' },
+      { key:'pdfLink',  label:'Link do PDF', type:'url' },
+      { key:'image',    label:'Imagem / Mapa', type:'image' },
+    ],
+    emptyIcon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
+    emptyMsg: 'Mundo vazio',
+    emptyHint: 'Adicione locais, facções e lore do seu mundo.',
+  },
+  criaturas: {
+    label: 'Criaturas',
+    sub: 'Bestiário e NPCs',
+    view: 'grid',
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/></svg>`,
+    fields: [
+      { key:'name',    label:'Nome',           type:'text',   required:true },
+      { key:'type',    label:'Tipo',           type:'select', options:['Monstro','NPC','Chefe','Aliado','Criatura','Construto','Morto-Vivo','Humanoide'] },
+      { key:'cr',      label:'CR / Nível',     type:'text',   placeholder:'CR 5' },
+      { key:'hp',      label:'Pontos de Vida', type:'text',   placeholder:'45 (6d10+12)' },
+      { key:'ac',      label:'Armadura (CA)',  type:'text',   placeholder:'15 (armadura natural)' },
+      { key:'speed',   label:'Deslocamento',   type:'text',   placeholder:'30 ft' },
+      { key:'desc',    label:'Descrição',      type:'textarea' },
+      { key:'abilities',label:'Habilidades Especiais', type:'textarea', placeholder:'Regeneração, Resistências...' },
+      { key:'loot',    label:'Tesouro / Loot', type:'textarea' },
+      { key:'pdfLink', label:'Link de Ficha/PDF', type:'url' },
+      { key:'image',   label:'Imagem',         type:'image' },
+    ],
+    emptyIcon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/></svg>`,
+    emptyMsg: 'Bestiário vazio',
+    emptyHint: 'Adicione criaturas, monstros e NPCs.',
+  },
+  jogadores: {
+    label: 'Jogadores',
+    sub: 'Personagens e fichas',
+    view: 'grid',
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+    fields: [
+      { key:'name',    label:'Nome do Personagem', type:'text', required:true },
+      { key:'player',  label:'Jogador',            type:'text', placeholder:'Nome real do jogador' },
+      { key:'class',   label:'Classe',             type:'text', placeholder:'Guerreiro, Mago...' },
+      { key:'race',    label:'Raça',               type:'text', placeholder:'Humano, Elfo...' },
+      { key:'level',   label:'Nível',              type:'number', placeholder:'1' },
+      { key:'hp',      label:'HP Máximo',          type:'text', placeholder:'30' },
+      { key:'ac',      label:'Armadura (CA)',       type:'text', placeholder:'16' },
+      { key:'bg',      label:'Antecedente',        type:'text', placeholder:'Nobre, Soldado...' },
+      { key:'desc',    label:'História / Background', type:'textarea' },
+      { key:'notes',   label:'Notas',              type:'textarea' },
+      { key:'pdfLink', label:'Link da Ficha PDF',  type:'url' },
+      { key:'image',   label:'Imagem do Personagem', type:'image' },
+    ],
+    emptyIcon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>`,
+    emptyMsg: 'Nenhum jogador cadastrado',
+    emptyHint: 'Adicione os personagens da sua mesa.',
+  },
+  sessoes: {
+    label: 'Sessões',
+    sub: 'Registro de sessões de jogo',
+    view: 'list',
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+    fields: [
+      { key:'title',    label:'Título da Sessão',  type:'text', required:true, placeholder:'Sessão 01 – A Taverna das Sombras' },
+      { key:'date',     label:'Data',              type:'date' },
+      { key:'campaign', label:'Campanha',          type:'text', placeholder:'Nome da campanha' },
+      { key:'duration', label:'Duração',           type:'text', placeholder:'3h 30min' },
+      { key:'summary',  label:'Resumo',            type:'textarea', placeholder:'O que aconteceu nessa sessão...' },
+      { key:'highlights',label:'Momentos Marcantes', type:'textarea', placeholder:'Combates épicos, revelações...' },
+      { key:'nextSession',label:'Próxima Sessão / Hooks', type:'textarea', placeholder:'O que vem a seguir...' },
+      { key:'xp',       label:'XP / Recompensas', type:'text', placeholder:'300 XP cada' },
+      { key:'notes',    label:'Notas do Mestre',   type:'textarea' },
+    ],
+    emptyIcon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+    emptyMsg: 'Nenhuma sessão registrada',
+    emptyHint: 'Documente suas aventuras.',
+  },
+};
+
+const WORLD_EMOJIS = { Local:'🏰', Facção:'⚔️', Lore:'📜', Religião:'✨', Organização:'🏛️', Artefato:'💎', Outro:'🌀' };
+const STATUS_BADGE = { 'Ativa':'badge-green', 'Em Hiato':'badge-gold', 'Concluída':'badge-muted', 'Arquivada':'badge-muted' };
+
+// ═══════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════
+let currentSection = 'campanhas';
+let editingId = null;
+let searchQuery = '';
+let pendingImageData = null;
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem('noterpg_data') || '{}'); } catch { return {}; }
+}
+function saveData(data) {
+  localStorage.setItem('noterpg_data', JSON.stringify(data));
+}
+function getItems(section) {
+  const data = loadData();
+  return (data[section] || []).sort((a,b) => b.createdAt - a.createdAt);
+}
+function genId() { return Date.now() + Math.random().toString(36).substr(2,5); }
+
+// ═══════════════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+function buildNav() {
+  const nav = document.getElementById('nav');
+  nav.innerHTML = Object.entries(SECTIONS).map(([key, s]) => `
+    <div class="nav-item ${key===currentSection?'active':''}" onclick="switchSection('${key}')">
+      ${s.icon}
+      <span>${s.label}</span>
+    </div>
+  `).join('');
+}
+
+function switchSection(key) {
+  currentSection = key;
+  editingId = null;
+  searchQuery = '';
+  document.getElementById('search-input').value = '';
+  const s = SECTIONS[key];
+  document.getElementById('topbar-title').textContent = s.label.toUpperCase();
+  document.getElementById('topbar-sub').textContent = s.sub;
+  buildNav();
+  renderItems();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════════════════════
+function onSearch() {
+  searchQuery = document.getElementById('search-input').value.toLowerCase();
+  renderItems();
+}
+
+function renderItems() {
+  const s = SECTIONS[currentSection];
+  let items = getItems(currentSection);
+  if (searchQuery) {
+    items = items.filter(it =>
+      (it.name||it.title||'').toLowerCase().includes(searchQuery) ||
+      (it.desc||it.summary||'').toLowerCase().includes(searchQuery)
+    );
+  }
+  const container = document.getElementById('items-container');
+  if (s.view === 'list') {
+    container.innerHTML = renderList(items, s);
+  } else {
+    container.innerHTML = `<div class="grid grid-lg">${renderGrid(items, s)}</div>`;
+  }
+}
+
+function imgTag(image, cls, altCls) {
+  if (image) return `<img src="${image}" class="${cls}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`;
+  return '';
+}
+
+function renderGrid(items, s) {
+  if (!items.length) return emptyState(s);
+  return items.map((item, idx) => {
+    const name = item.name || item.title || '—';
+    const meta = getCardMeta(item);
+    const badge = getCardBadge(item);
+    const img = item.image
+      ? `<img src="${item.image}" class="card-img" alt="" loading="lazy" onerror="this.parentElement.innerHTML=placeholderHTML()">`
+      : cardPlaceholderHTML(currentSection);
+
+    return `
+    <div class="card" onclick="openDetail('${item.id}')">
+      <div class="card-actions">
+        <button class="icon-btn" data-tip="Editar" onclick="event.stopPropagation();openModal('${item.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <button class="icon-btn danger" data-tip="Excluir" onclick="event.stopPropagation();deleteItem('${item.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        </button>
+      </div>
+      ${currentSection === 'mundo'
+        ? `<div class="world-icon">${WORLD_EMOJIS[item.type]||'🌍'}</div>`
+        : img || cardPlaceholderHTML(currentSection)
+      }
+      <div class="card-body">
+        ${badge}
+        <div class="card-title">${escHtml(name)}</div>
+        ${meta ? `<div class="card-meta">${meta}</div>` : ''}
+        <div class="card-desc">${escHtml(item.desc || item.summary || '')}</div>
+        ${getCardStats(item)}
+        ${item.pdfLink ? `<a href="${item.pdfLink}" target="_blank" class="pdf-link" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Ver PDF</a>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function cardPlaceholderHTML(section) {
+  const icons = {
+    campanhas: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>`,
+    criaturas: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/></svg>`,
+    jogadores: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><circle cx="12" cy="7" r="4"/><path d="M20 21v-2a8 8 0 0 0-16 0v2"/></svg>`,
+  };
+  return `<div class="card-img-placeholder">${icons[section]||icons.campanhas}</div>`;
+}
+
+function renderList(items, s) {
+  if (!items.length) return `<div style="text-align:center;padding:80px 20px;color:var(--text-muted)">${emptyState(s)}</div>`;
+  return items.map((item, idx) => {
+    const num = String(items.length - idx).padStart(2,'0');
+    const name = item.name || item.title || '—';
+    return `
+    <div class="list-item" onclick="openDetail('${item.id}')">
+      <div class="list-number">${num}</div>
+      <div class="list-content">
+        <div class="list-title">${escHtml(name)}</div>
+        ${item.date ? `<div class="list-date">${formatDate(item.date)}${item.campaign?' · '+escHtml(item.campaign):''}</div>` : ''}
+        <div class="list-desc">${escHtml(item.summary || item.desc || '')}</div>
+        ${item.xp ? `<div class="stats-row"><span class="stat-chip">XP <strong>${escHtml(item.xp)}</strong></span>${item.duration?`<span class="stat-chip">⏱ <strong>${escHtml(item.duration)}</strong></span>`:''}</div>` : ''}
+      </div>
+      <div class="list-actions">
+        <button class="icon-btn" data-tip="Editar" onclick="event.stopPropagation();openModal('${item.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <button class="icon-btn danger" data-tip="Excluir" onclick="event.stopPropagation();deleteItem('${item.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function emptyState(s) {
+  return `
+    <div class="empty-state">
+      ${s.emptyIcon}
+      <h3>${s.emptyMsg}</h3>
+      <p>${s.emptyHint}</p>
+    </div>`;
+}
+
+function getCardMeta(item) {
+  if (currentSection === 'campanhas') return [item.system, item.players ? item.players+' jogadores' : null].filter(Boolean).join(' · ');
+  if (currentSection === 'mundo') return item.type + (item.region ? ' · ' + item.region : '');
+  if (currentSection === 'criaturas') return [item.type, item.cr].filter(Boolean).join(' · ');
+  if (currentSection === 'jogadores') return [item.class, item.race, item.level ? 'Nível '+item.level : null].filter(Boolean).join(' · ');
+  return '';
+}
+
+function getCardBadge(item) {
+  if (currentSection === 'campanhas' && item.status) {
+    const cls = STATUS_BADGE[item.status] || 'badge-muted';
+    return `<span class="badge ${cls}">${item.status}</span>`;
+  }
+  return '';
+}
+
+function getCardStats(item) {
+  const chips = [];
+  if (currentSection === 'criaturas') {
+    if (item.hp) chips.push(`HP <strong>${escHtml(item.hp)}</strong>`);
+    if (item.ac) chips.push(`CA <strong>${escHtml(item.ac)}</strong>`);
+  }
+  if (currentSection === 'jogadores') {
+    if (item.hp) chips.push(`HP <strong>${escHtml(item.hp)}</strong>`);
+    if (item.ac) chips.push(`CA <strong>${escHtml(item.ac)}</strong>`);
+    if (item.bg) chips.push(`${escHtml(item.bg)}`);
+  }
+  if (!chips.length) return '';
+  return `<div class="stats-row">${chips.map(c=>`<span class="stat-chip">${c}</span>`).join('')}</div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  MODAL
+// ═══════════════════════════════════════════════════════════════
+function openModal(id) {
+  editingId = id || null;
+  pendingImageData = null;
+  const s = SECTIONS[currentSection];
+  const item = id ? getItems(currentSection).find(i => i.id === id) : null;
+  const title = id ? 'EDITAR ' + s.label.toUpperCase().slice(0,-1) : 'NOVO ' + s.label.toUpperCase().slice(0,-1);
+
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = buildForm(s.fields, item);
+  document.getElementById('modal-overlay').classList.add('open');
+
+  if (item && item.image) {
+    const preview = document.getElementById('img-preview');
+    if (preview) { preview.src = item.image; preview.style.display = 'block'; }
+    pendingImageData = item.image;
+  }
+}
+
+function buildForm(fields, item) {
+  return fields.map(f => {
+    const val = item ? (item[f.key] || '') : '';
+    if (f.type === 'image') return buildImageField(val);
+    if (f.type === 'textarea') return `
+      <div class="form-group">
+        <label class="form-label">${f.label}</label>
+        <textarea class="form-textarea" id="field-${f.key}" placeholder="${f.placeholder||''}">${escHtml(val)}</textarea>
+      </div>`;
+    if (f.type === 'select') return `
+      <div class="form-group">
+        <label class="form-label">${f.label}</label>
+        <select class="form-select" id="field-${f.key}">
+          ${f.options.map(o=>`<option value="${o}" ${o===val?'selected':''}>${o}</option>`).join('')}
+        </select>
+      </div>`;
+    return `
+      <div class="form-group">
+        <label class="form-label">${f.label}${f.required?' *':''}</label>
+        <input class="form-input" id="field-${f.key}" type="${f.type||'text'}" value="${escAttr(val)}" placeholder="${f.placeholder||''}" ${f.required?'required':''}>
+      </div>`;
+  }).join('');
+}
+
+function buildImageField(currentImg) {
+  return `
+    <div class="form-group">
+      <label class="form-label">IMAGEM</label>
+      <div class="img-upload-zone" id="upload-zone">
+        <input type="file" accept="image/*" onchange="handleImageUpload(event)">
+        <img id="img-preview" class="img-preview" src="${currentImg}" style="${currentImg?'display:block':'display:none'}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" id="upload-icon" style="${currentImg?'display:none':''}"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <p id="upload-txt" style="${currentImg?'display:none':''}">Clique ou arraste uma imagem</p>
+      </div>
+    </div>`;
+}
+
+function handleImageUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    pendingImageData = ev.target.result;
+    const preview = document.getElementById('img-preview');
+    const icon = document.getElementById('upload-icon');
+    const txt = document.getElementById('upload-txt');
+    if (preview) { preview.src = pendingImageData; preview.style.display = 'block'; }
+    if (icon) icon.style.display = 'none';
+    if (txt) txt.style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  editingId = null;
+  pendingImageData = null;
+}
+
+function closeModalOnBg(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+function saveItem() {
+  const s = SECTIONS[currentSection];
+  const data = loadData();
+  if (!data[currentSection]) data[currentSection] = [];
+
+  const obj = { id: editingId || genId(), createdAt: Date.now() };
+  let valid = true;
+
+  s.fields.forEach(f => {
+    if (f.type === 'image') { obj[f.key] = pendingImageData || ''; return; }
+    const el = document.getElementById('field-' + f.key);
+    if (!el) return;
+    const val = el.value.trim();
+    if (f.required && !val) { el.style.borderColor = 'var(--red)'; valid = false; return; }
+    el.style.borderColor = '';
+    obj[f.key] = val;
+  });
+
+  if (!valid) return;
+
+  if (editingId) {
+    const idx = data[currentSection].findIndex(i => i.id === editingId);
+    if (idx !== -1) { obj.createdAt = data[currentSection][idx].createdAt; data[currentSection][idx] = obj; }
+  } else {
+    data[currentSection].unshift(obj);
+  }
+
+  saveData(data);
+  closeModal();
+  renderItems();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  DELETE
+// ═══════════════════════════════════════════════════════════════
+function deleteItem(id) {
+  if (!confirm('Excluir este item permanentemente?')) return;
+  const data = loadData();
+  data[currentSection] = (data[currentSection] || []).filter(i => i.id !== id);
+  saveData(data);
+  renderItems();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  DETAIL VIEW
+// ═══════════════════════════════════════════════════════════════
+function openDetail(id) {
+  const items = getItems(currentSection);
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+
+  const panel = document.getElementById('detail-panel');
+  panel.innerHTML = buildDetailPanel(item);
+  document.getElementById('detail-overlay').classList.add('open');
+}
+
+function buildDetailPanel(item) {
+  const s = SECTIONS[currentSection];
+  const name = item.name || item.title || '—';
+  const meta = getCardMeta(item);
+
+  let imgSection = '';
+  if (item.image) {
+    imgSection = `<img src="${item.image}" class="detail-img" alt="">`;
+  } else if (currentSection === 'mundo') {
+    imgSection = `<div class="detail-img-placeholder" style="height:120px;font-size:4rem">${WORLD_EMOJIS[item.type]||'🌍'}</div>`;
+  } else {
+    imgSection = `<div class="detail-img-placeholder">${s.emptyIcon}</div>`;
+  }
+
+  const sections = [];
+  const skip = ['name','title','image','pdfLink','type','system','race','class','level','status','cr','ac','hp','speed','bg','campaign','date','duration','xp','region','player'];
+
+  s.fields.forEach(f => {
+    if (f.type === 'image') return;
+    const val = item[f.key];
+    if (!val) return;
+    sections.push(`
+      <div class="detail-section">
+        <div class="detail-section-label">${f.label}</div>
+        ${f.type === 'url'
+          ? `<a href="${val}" target="_blank" class="pdf-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>${val}</a>`
+          : `<div class="detail-text">${escHtml(val).replace(/\n/g,'<br>')}</div>`
+        }
+      </div>`);
+  });
+
+  const stats = buildDetailStats(item);
+
+  return `
+    ${imgSection}
+    <div class="detail-body">
+      <div class="detail-header">
+        ${getCardBadge(item)}
+        <div class="detail-title">${escHtml(name)}</div>
+        ${meta ? `<div class="detail-subtitle">${meta}</div>` : ''}
+        ${item.date ? `<div class="detail-subtitle">${formatDate(item.date)}${item.campaign?' · '+escHtml(item.campaign):''}</div>` : ''}
+      </div>
+      ${stats}
+      ${sections.join('')}
+    </div>
+    <div class="detail-actions">
+      <button class="btn" onclick="closeDetail();openModal('${item.id}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        EDITAR
+      </button>
+      <button class="btn btn-danger" onclick="closeDetail();deleteItem('${item.id}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+        EXCLUIR
+      </button>
+      <button class="btn" style="margin-left:auto" onclick="closeDetail()">FECHAR</button>
+    </div>`;
+}
+
+function buildDetailStats(item) {
+  const chips = [];
+  if (currentSection === 'criaturas') {
+    if (item.cr) chips.push(`CR <strong>${escHtml(item.cr)}</strong>`);
+    if (item.hp) chips.push(`HP <strong>${escHtml(item.hp)}</strong>`);
+    if (item.ac) chips.push(`CA <strong>${escHtml(item.ac)}</strong>`);
+    if (item.speed) chips.push(`Mov <strong>${escHtml(item.speed)}</strong>`);
+  }
+  if (currentSection === 'jogadores') {
+    if (item.level) chips.push(`Nível <strong>${escHtml(item.level)}</strong>`);
+    if (item.hp) chips.push(`HP <strong>${escHtml(item.hp)}</strong>`);
+    if (item.ac) chips.push(`CA <strong>${escHtml(item.ac)}</strong>`);
+    if (item.player) chips.push(`Jogador: <strong>${escHtml(item.player)}</strong>`);
+  }
+  if (currentSection === 'sessoes') {
+    if (item.duration) chips.push(`⏱ <strong>${escHtml(item.duration)}</strong>`);
+    if (item.xp) chips.push(`XP <strong>${escHtml(item.xp)}</strong>`);
+  }
+  if (currentSection === 'campanhas') {
+    if (item.system) chips.push(`Sistema: <strong>${escHtml(item.system)}</strong>`);
+    if (item.players) chips.push(`${escHtml(item.players)} jogadores`);
+  }
+  if (!chips.length) return '';
+  return `<div class="stats-row" style="margin-bottom:4px">${chips.map(c=>`<span class="stat-chip">${c}</span>`).join('')}</div>`;
+}
+
+function closeDetail() {
+  document.getElementById('detail-overlay').classList.remove('open');
+}
+function closeDetailOnBg(e) {
+  if (e.target === document.getElementById('detail-overlay')) closeDetail();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════════════════════════
+function escHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escAttr(str) { return escHtml(str); }
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  try {
+    const [y,m,d] = dateStr.split('-');
+    return `${d}/${m}/${y}`;
+  } catch { return dateStr; }
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeModal();
+    closeDetail();
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════
+//  SEED DATA (first load)
+// ═══════════════════════════════════════════════════════════════
+function seedIfEmpty() {
+  const data = loadData();
+  if (data._seeded) return;
+
+  data.campanhas = [{
+    id: genId(), createdAt: Date.now()-5000,
+    name: 'A Maldição de Valdris', system: 'D&D 5e', status: 'Ativa', players: '4',
+    desc: 'Uma campanha de terror e fantasia sombria nas terras amaldiçoadas do Conde Valdris, onde os mortos não descansam e as sombras sussurram segredos proibidos.',
+    notes: 'Jogadores ainda não sabem que o prefeito é um espião. Usar trilha sonora de Dark Souls.',
+    pdfLink: '', image: ''
+  }];
+  data.criaturas = [{
+    id: genId(), createdAt: Date.now()-4000,
+    name: 'Espectro das Ruínas', type: 'Morto-Vivo', cr: 'CR 4',
+    hp: '45 (6d8+18)', ac: '12', speed: '0 ft (voo 40 ft)',
+    desc: 'O espírito atormentado de um guerreiro traído, eternamente preso nas ruínas do castelo que um dia jurou defender.',
+    abilities: 'Incorporéo: Só sofre dano de ataques mágicos e prata.\nDrenagem de Vida: No acerto, alvo faz salvaguarda CON CD 13 ou máximo de HP reduz 1d6.',
+    loot: 'Anel enferrujado (pode ser identificado como Anel do Guardião), 45gp',
+    image: ''
+  }];
+  data.jogadores = [{
+    id: genId(), createdAt: Date.now()-3000,
+    name: 'Lyria Sombrasang', player: 'Ana', class: 'Bardo', race: 'Meio-Elfa',
+    level: '5', hp: '38', ac: '14', bg: 'Artista',
+    desc: 'Filha de uma nobre élfica e um aventureiro humano. Cresceu nas ruas de Portmiriam, usando sua música para sobreviver. Guarda um segredo sombrio sobre o desaparecimento de seu pai.',
+    notes: 'Quer encontrar a Espada de Canto Sombrio mencionada no mapa da sessão 2.',
+    image: ''
+  }];
+  data.mundo = [{
+    id: genId(), createdAt: Date.now()-2000,
+    name: 'Torre dos Ventos Negros', type: 'Local', region: 'Planície de Valdris',
+    desc: 'Uma torre de pedra negra que se ergue no centro das planícies. Diz-se que foi construída pelo próprio Conde Valdris há 300 anos. Ningúem que entrou voltou para contar.',
+    secrets: 'A torre é um portal para o plano das sombras. O Conde usa-a para invocar suas forças. A pedra negra é Sombrinita, que amplifica magia das trevas.',
+    image: ''
+  }];
+  data.sessoes = [{
+    id: genId(), createdAt: Date.now()-1000,
+    title: 'Sessão 01 – Chegada em Valdris', date: '2026-04-15',
+    campaign: 'A Maldição de Valdris', duration: '3h 45min',
+    summary: 'Os aventureiros chegaram à vila de Valdris e foram recebidos com desconfiança pelos moradores. Descobriram que crianças estão desaparecendo toda lua cheia.',
+    highlights: 'Lyria convenceu o prefeito com um teste de Persuasão 19.\nCombate com esqueletos no cemitério — grande vitória!\nA estalajadeira sussurrou "Não confie no padre."',
+    nextSession: 'Investigar a Igreja de Valdris. Visitar o castelo nas ruínas ao norte.',
+    xp: '300 XP cada', notes: 'Jogadores adoraram o encontro com os esqueletos. Aumentar dificuldade.'
+  }];
+
+  data._seeded = true;
+  saveData(data);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════════
+seedIfEmpty();
+buildNav();
+renderItems();
+</script>
+</body>
+</html>
